@@ -11,11 +11,13 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 # Construct the exact paths to the .pkl files
 model_path = os.path.join(current_dir, 'student_performance_model.pkl')
 scaler_path = os.path.join(current_dir, 'scaler.pkl')
+columns_path = os.path.join(current_dir, 'model_columns.pkl')
 
-# 2. Load the model and scaler
+# 2. Load the model, scaler, and column mapping
 try:
     model = joblib.load(model_path)
     scaler = joblib.load(scaler_path)
+    model_columns = joblib.load(columns_path)
 except FileNotFoundError:
     st.error(f"Error: Files not found. The app is looking in this directory: {current_dir}")
     st.stop()
@@ -43,21 +45,20 @@ with col2:
 # 5. Predict Button Logic
 if st.button("🔮 Predict Performance", type="primary"):
     
-    # Create an array of 27 zeros (representing the 27 features your model expects)
-    # We use 0 as the default baseline for the categorical text features we skipped
-    input_data = np.zeros(27)
+    # Create a DataFrame with the exact 27 columns the model expects, filled with 0s initially
+    input_df = pd.DataFrame(columns=model_columns)
+    input_df.loc[0] = 0 
     
-    # Map the web app inputs to their exact column positions from your training data
-    input_data[0] = hours_studied
-    input_data[1] = attendance
-    input_data[5] = sleep_hours
-    input_data[6] = previous_scores
-    input_data[9] = tutoring_sessions
-    input_data[14] = physical_activity
+    # Safely assign your web app inputs by their exact column names!
+    input_df['Hours_Studied'] = hours_studied
+    input_df['Attendance'] = attendance
+    input_df['Sleep_Hours'] = sleep_hours
+    input_df['Previous_Scores'] = previous_scores
+    input_df['Tutoring_Sessions'] = tutoring_sessions
+    input_df['Physical_Activity'] = physical_activity
     
-    # Reshape for a single prediction and scale it
-    input_data_reshaped = input_data.reshape(1, -1)
-    input_scaled = scaler.transform(input_data_reshaped)
+    # Scale the named DataFrame
+    input_scaled = scaler.transform(input_df)
     
     # Make the prediction
     prediction = model.predict(input_scaled)
@@ -73,4 +74,3 @@ if st.button("🔮 Predict Performance", type="primary"):
         st.error(f"### ⚠️ Prediction: FAIL")
         st.write(f"The model is {(1 - probability) * 100:.1f}% confident this student is at risk of failing.")
         st.info("Tip: Try increasing Attendance or Hours Studied to see how it changes the result!")
-        
