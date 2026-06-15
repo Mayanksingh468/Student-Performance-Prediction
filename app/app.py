@@ -2,22 +2,30 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
+import os
 
-# 1. Load the model and scaler
-# (Make sure these .pkl files are in the same folder as this app.py file)
+# 1. Get the exact, absolute path of the folder containing this app.py file
+# This ensures it works locally AND on Streamlit Cloud servers
+current_dir = os.path.dirname(os.path.abspath(__file__))
+
+# Construct the exact paths to the .pkl files
+model_path = os.path.join(current_dir, 'student_performance_model.pkl')
+scaler_path = os.path.join(current_dir, 'scaler.pkl')
+
+# 2. Load the model and scaler
 try:
-    model = joblib.load('student_performance_model.pkl')
-    scaler = joblib.load('scaler.pkl')
+    model = joblib.load(model_path)
+    scaler = joblib.load(scaler_path)
 except FileNotFoundError:
-    st.error("Error: Model or Scaler files not found. Please ensure they are in the same folder.")
+    st.error(f"Error: Files not found. The app is looking in this directory: {current_dir}")
     st.stop()
 
-# 2. Set up the web page
+# 3. Set up the web page
 st.set_page_config(page_title="Student Success Predictor", page_icon="🎓")
 st.title("🎓 Student Performance Predictor")
 st.markdown("Adjust the student's habits below to predict if they will **Pass** or **Fail**.")
 
-# 3. Create interactive user inputs using columns
+# 4. Create interactive user inputs using columns
 col1, col2 = st.columns(2)
 
 with col1:
@@ -32,7 +40,7 @@ with col2:
     tutoring_sessions = st.slider("Tutoring Sessions (per month)", min_value=0, max_value=8, value=0)
     physical_activity = st.slider("Physical Activity (days/week)", min_value=0, max_value=7, value=3)
 
-# 4. Predict Button
+# 5. Predict Button Logic
 if st.button("🔮 Predict Performance", type="primary"):
     
     # Create an array of 27 zeros (representing the 27 features your model expects)
@@ -40,7 +48,6 @@ if st.button("🔮 Predict Performance", type="primary"):
     input_data = np.zeros(27)
     
     # Map the web app inputs to their exact column positions from your training data
-    # (Note: These indices assume the numerical columns were the first ones in your dataset)
     input_data[0] = hours_studied
     input_data[1] = attendance
     input_data[5] = sleep_hours
@@ -56,7 +63,7 @@ if st.button("🔮 Predict Performance", type="primary"):
     prediction = model.predict(input_scaled)
     probability = model.predict_proba(input_scaled)[0][1] # Get probability of passing
     
-    # Display the Result
+    # 6. Display the Result
     st.divider()
     if prediction[0] == 1:
         st.success(f"### 🎉 Prediction: PASS")
@@ -66,3 +73,4 @@ if st.button("🔮 Predict Performance", type="primary"):
         st.error(f"### ⚠️ Prediction: FAIL")
         st.write(f"The model is {(1 - probability) * 100:.1f}% confident this student is at risk of failing.")
         st.info("Tip: Try increasing Attendance or Hours Studied to see how it changes the result!")
+        
